@@ -1,5 +1,5 @@
 from fastapi import FastAPI , HTTPException
-from pydantic import BaseModel , Field
+from pydantic import BaseModel , Field 
 
 app = FastAPI()
 
@@ -21,7 +21,7 @@ tickets = [{
 @app.post("/tickets",status_code=201)
 def create_ticket(ticket:ticket):
     if ticket.priority.upper() not in ["HIGH","LOW","MEDIUM"]:
-        raise HTTPException(status_code=422,detail="invalid name or title")
+        raise HTTPException(status_code=422,detail="invalid priority")
     new_id = max([i["id"] for i in tickets]) + 1
     t1 = {"id": new_id,**ticket.model_dump(), "status":"OPEN"}
     tickets.append(t1)
@@ -53,5 +53,30 @@ def find_by_id(id):
     if found:
         return found
     raise HTTPException(status_code=404,detail="Ticket not found")
+
+@app.patch("/tickets/{ticket_id}/{status}",status_code=200)
+def upadate_status(ticket_id : int,status:str):
+    status = status.upper()
+    if status not in ["CLOSED","IN_PROGRESS"]:
+        raise HTTPException(status_code=422,detail="invalid priority")
+    
+    found = find_by_id(ticket_id)
+    
+    if status == found[0]["status"]:
+        raise HTTPException(status_code=409)
+    
+    if status == "CLOSED":
+        found[0]["status"] = "CLOSED"
+        print('Hello')
+
+    if status == "IN_PROGRESS":
+        if found[0]["status"] != "OPEN":
+            raise HTTPException(status_code=409)
+        found[0]["status"] = "IN_PROGRESS"
+    return found[0]["status"]
+
+
+    
+    
 
 
