@@ -1,7 +1,14 @@
-from fastapi import FastAPI , HTTPException
+from fastapi import FastAPI , HTTPException , Request 
 from pydantic import BaseModel , Field 
+import logging
 
 app = FastAPI()
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    response = await call_next(request)
+    logging.info(request.method + " " + request.url.path + " -> " + str(response.status_code))
+    return response
 
 class ticket(BaseModel):
     customer_name: str = Field(min_length=1)
@@ -21,11 +28,27 @@ tickets = [{
     "status": "OPEN"}
 ]
 
+@app.get("/tickets/summary")
+def get_summary():
+    result = {
+  "total": len(tickets),
+  "open": 0,
+  "in_progress": 0,
+  "closed": 0,}
+    for t in tickets:
+        if t["status"] == "OPEN":
+            result["open"] += 1
+        elif t["status"] == "IN_PROGRESS":
+            result["in_progress"] += 1
+        elif t["status"] == "CLOSED":
+            result["closed"] += 1
+    return result
+
 @app.post("/tickets",status_code=201)
 def create_ticket(ticket:ticket):
     if ticket.priority.upper() not in ["HIGH","LOW","MEDIUM"]:
         raise HTTPException(status_code=422,detail="invalid priority")
-    new_id = max([i["id"] for i in tickets]) + 1
+    new_id = max([i["id"] for i in tickets],default=0) + 1
     t1 = {"id": new_id,**ticket.model_dump(), "status":"OPEN"}
     tickets.append(t1)
     return "created"
@@ -85,6 +108,7 @@ def delete_ticket(ticket_id:int):
             if t["status"] != "CLOSED":
                 raise HTTPException(status_code=409,detail="cannot delete")
             tickets.pop(i)
+
 
 
     
