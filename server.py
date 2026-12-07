@@ -1,0 +1,32 @@
+from fastapi import FastAPI , HTTPException
+from pydantic import BaseModel , Field
+
+app = FastAPI()
+
+class ticket(BaseModel):
+    costomer_name: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    description: str = Field(min_length=5)
+    priority: str
+
+tickets = [{
+    "id": 1,
+    "customer_name": "David",
+    "title": "Internet problem",
+    "description": "No internet connection",
+    "priority": "HIGH",
+    "status": "OPEN"}
+]
+
+@app.post("/tickets",status_code=201)
+def create_ticket(ticket:ticket):
+    if ticket.priority.upper() not in ["HIGH","LOW","MEDIUM"]:
+        raise HTTPException(status_code=422,detail="invalid name or title")
+    new_id = max([i["id"] for i in tickets]) + 1
+    t1 = {"id": new_id,**ticket.model_dump(), "status":"OPEN"}
+    tickets.append(t1)
+    return "created"
+
+
+
+
