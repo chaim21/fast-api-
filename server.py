@@ -4,10 +4,13 @@ from pydantic import BaseModel , Field
 app = FastAPI()
 
 class ticket(BaseModel):
-    costomer_name: str = Field(min_length=1)
+    customer_name: str = Field(min_length=1)
     title: str = Field(min_length=1)
     description: str = Field(min_length=5)
     priority: str
+
+class Status(BaseModel):
+    status:str
 
 tickets = [{
     "id": 1,
@@ -54,26 +57,34 @@ def find_by_id(id):
         return found
     raise HTTPException(status_code=404,detail="Ticket not found")
 
-@app.patch("/tickets/{ticket_id}/{status}",status_code=200)
-def upadate_status(ticket_id : int,status:str):
-    status = status.upper()
-    if status not in ["CLOSED","IN_PROGRESS"]:
+@app.patch("/tickets/{ticket_id}/status",status_code=200)
+def upadate_status(ticket_id : int,status:Status):
+    status.status = status.status.upper()
+    if status.status not in ["CLOSED","IN_PROGRESS"]:
         raise HTTPException(status_code=422,detail="invalid priority")
     
     found = find_by_id(ticket_id)
     
-    if status == found[0]["status"]:
+    if status.status == found[0]["status"]:
         raise HTTPException(status_code=409)
     
-    if status == "CLOSED":
+    if status.status == "CLOSED":
         found[0]["status"] = "CLOSED"
-        print('Hello')
 
-    if status == "IN_PROGRESS":
+    if status.status == "IN_PROGRESS":
         if found[0]["status"] != "OPEN":
             raise HTTPException(status_code=409)
         found[0]["status"] = "IN_PROGRESS"
     return found[0]["status"]
+
+@app.delete("/tickets/{ticket_id}",status_code=204)
+def delete_ticket(ticket_id:int):
+    found = find_by_id(ticket_id)
+    for i , t in enumerate(tickets):
+        if t["id"] == ticket_id:
+            if t["status"] != "CLOSED":
+                raise HTTPException(status_code=409,detail="cannot delete")
+            tickets.pop(i)
 
 
     
