@@ -44,5 +44,14 @@ def search_ticket(priority,status):
         return found
     return tickets
 
+@app.get("/tickets/{ticket_id}")
+def get_by_id(ticket_id:int):
+    return find_by_id(ticket_id)
+
+def find_by_id(id):
+    found = [t for t in tickets if t["id"] == id]
+    if found:
+        return found
+    raise HTTPException(status_code=404,detail="Ticket not found")
 
 
