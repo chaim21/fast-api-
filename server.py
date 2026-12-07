@@ -27,6 +27,22 @@ def create_ticket(ticket:ticket):
     tickets.append(t1)
     return "created"
 
+@app.get("/tickets")
+def get_ticket(priority:str | None = None ,status:str | None = None):
+    found = search_ticket(priority,status)
+    return found
+
+def search_ticket(priority,status):
+    if priority and status:
+        found = [t for t in tickets if t["priority"] == priority and t["status"] == status]
+        return found
+    if priority:
+        found = [t for t in tickets if t["priority"] == priority]
+        return found
+    if status:
+        found = [t for t in tickets if t["status"] == status]
+        return found
+    return tickets
 
 
 
